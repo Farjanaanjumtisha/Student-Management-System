@@ -1,5 +1,4 @@
 1|CSE-2023-001|CSE-201|Object-Oriented Programming|4|88.0|A+|4.0
 2|CSE-2023-001|CSE-203|Data Structures|4|76.5|A|3.75
 3|CSE-2023-002|CSE-201|Object-Oriented Programming|4|92.0|A+|4.0
-4|EEE-2022-010|EEE-301|Digital Electronics|6|71.0|A-|3.5
 5|MSC-2025-001|CSE-501|Advanced Machine Learning|2|85.0|A+|4.0

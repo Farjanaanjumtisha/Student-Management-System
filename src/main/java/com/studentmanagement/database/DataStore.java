@@ -211,8 +211,6 @@ public class DataStore {
                 "aarav@university.edu", "01711-111001", "Computer Science", 4, "Software Engineering"));
         addSampleStudent(new UndergraduateStudent("CSE-2023-002", "Nusrat Jahan",
                 "nusrat@university.edu", "01711-111002", "Computer Science", 4, "Data Science"));
-        addSampleStudent(new UndergraduateStudent("EEE-2022-010", "Tanvir Ahmed",
-                "tanvir@university.edu", "01812-222003", "Electrical Engineering", 6, "Power Systems"));
         addSampleStudent(new PostgraduateStudent("MSC-2025-001", "Farhan Kabir",
                 "farhan@university.edu", "01614-333004", "Computer Science", 2, "Machine Learning Privacy"));
         addSampleStudent(new PostgraduateStudent("MSC-2025-002", "Samira Tasnim",
@@ -221,8 +219,7 @@ public class DataStore {
         addSampleResult(1, "CSE-2023-001", "CSE-201", "Object-Oriented Programming", 4, 88.0);
         addSampleResult(2, "CSE-2023-001", "CSE-203", "Data Structures", 4, 76.5);
         addSampleResult(3, "CSE-2023-002", "CSE-201", "Object-Oriented Programming", 4, 92.0);
-        addSampleResult(4, "EEE-2022-010", "EEE-301", "Digital Electronics", 6, 71.0);
-        addSampleResult(5, "MSC-2025-001", "CSE-501", "Advanced Machine Learning", 2, 85.0);
+        addSampleResult(4, "MSC-2025-001", "CSE-501", "Advanced Machine Learning", 2, 85.0);
 
         saveStudents();
         saveResults();

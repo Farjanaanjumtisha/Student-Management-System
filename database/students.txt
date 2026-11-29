@@ -1,5 +1,4 @@
 CSE-2023-001|Undergraduate|Aarav Rahman|aarav@university.edu|01711-111001|Computer Science|4|Software Engineering
 CSE-2023-002|Undergraduate|Nusrat Jahan|nusrat@university.edu|01711-111002|Computer Science|4|Data Science
-EEE-2022-010|Undergraduate|Tanvir Ahmed|tanvir@university.edu|01812-222003|Electrical Engineering|6|Power Systems
 MSC-2025-001|Postgraduate|Farhan Kabir|farhan@university.edu|01614-333004|Computer Science|2|Machine Learning Privacy
 MSC-2025-002|Postgraduate|Samira Tasnim|samira@university.edu|01515-444005|Software Engineering|1|Automated Testing

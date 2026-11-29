@@ -1,0 +1,18 @@
+# Compiled Java outputs
+out/
+bin/
+target/
+build/
+*.class
+*.jar
+
+# IDE and OS files
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Runtime database files (keep folder structure)
+database/*.tmp
+database/*.csv
+!database/.gitkeep

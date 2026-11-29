@@ -1,0 +1,17 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Run Student Management System",
+      "request": "launch",
+      "mainClass": "com.studentmanagement.Main"
+    },
+    {
+      "type": "java",
+      "name": "Run Automated Tests",
+      "request": "launch",
+      "mainClass": "com.studentmanagement.StudentManagementTest"
+    }
+  ]
+}

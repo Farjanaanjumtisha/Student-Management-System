@@ -1,33 +1,29 @@
 package com.studentmanagement.service;
 
 import com.studentmanagement.database.DataStore;
+import com.studentmanagement.model.Result;
 import com.studentmanagement.model.Student;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Handles all student CRUD operations (add, update, delete, search).
- * Works directly with the DataStore's student list.
- */
+// Handles adding, updating, deleting, and searching students
 public class StudentService {
 
-    private final DataStore dataStore;
+    private DataStore dataStore;
 
     public StudentService(DataStore dataStore) {
         this.dataStore = dataStore;
     }
 
-    // ── Add a new student ─────────────────────────────────────────────────────
     public void add(Student student) {
         if (findById(student.getStudentId()) != null) {
-            throw new IllegalArgumentException("Student ID '" + student.getStudentId() + "' already exists.");
+            throw new IllegalArgumentException("Student ID already exists: " + student.getStudentId());
         }
         dataStore.getStudents().add(student);
         dataStore.saveStudents();
     }
 
-    // ── Update an existing student's details ──────────────────────────────────
     public void update(Student updated) {
         List<Student> list = dataStore.getStudents();
         for (int i = 0; i < list.size(); i++) {
@@ -40,30 +36,45 @@ public class StudentService {
         throw new IllegalArgumentException("Student ID not found: " + updated.getStudentId());
     }
 
-    // ── Delete a student and all their results ────────────────────────────────
     public void delete(String studentId) {
-        boolean removed = dataStore.getStudents()
-                .removeIf(s -> s.getStudentId().equalsIgnoreCase(studentId));
+        List<Student> students = dataStore.getStudents();
+        boolean removed = false;
+        for (int i = 0; i < students.size(); i++) {
+            if (students.get(i).getStudentId().equalsIgnoreCase(studentId)) {
+                students.remove(i);
+                removed = true;
+                break;
+            }
+        }
         if (!removed) {
             throw new IllegalArgumentException("Student not found: " + studentId);
         }
 
-        // Also delete this student's results (cascade delete)
-        dataStore.getResults()
-                .removeIf(r -> r.getStudentId().equalsIgnoreCase(studentId));
+        // Remove all results belonging to this student
+        List<Result> results = dataStore.getResults();
+        for (int i = results.size() - 1; i >= 0; i--) {
+            if (results.get(i).getStudentId().equalsIgnoreCase(studentId)) {
+                results.remove(i);
+            }
+        }
 
-        // Also remove their login account
-        dataStore.getUsers()
-                .removeIf(u -> u[0].equalsIgnoreCase(studentId));
+        // Remove their login account
+        List<String[]> users = dataStore.getUsers();
+        for (int i = users.size() - 1; i >= 0; i--) {
+            if (users.get(i)[0].equalsIgnoreCase(studentId)) {
+                users.remove(i);
+            }
+        }
 
         dataStore.saveStudents();
         dataStore.saveResults();
         dataStore.saveUsers();
     }
 
-    // ── Find one student by ID ────────────────────────────────────────────────
     public Student findById(String studentId) {
-        for (Student s : dataStore.getStudents()) {
+        List<Student> list = dataStore.getStudents();
+        for (int i = 0; i < list.size(); i++) {
+            Student s = list.get(i);
             if (s.getStudentId().equalsIgnoreCase(studentId)) {
                 return s;
             }
@@ -71,19 +82,19 @@ public class StudentService {
         return null;
     }
 
-    // ── Get all registered students ───────────────────────────────────────────
     public List<Student> getAll() {
         return dataStore.getStudents();
     }
 
-    // ── Search by ID, name, or department ────────────────────────────────────
     public List<Student> search(String query) {
-        if (query == null || query.isBlank()) {
+        if (query == null || query.trim().isEmpty()) {
             return getAll();
         }
-        String keyword = query.toLowerCase();
+        String keyword = query.trim().toLowerCase();
         List<Student> matches = new ArrayList<>();
-        for (Student s : dataStore.getStudents()) {
+        List<Student> list = dataStore.getStudents();
+        for (int i = 0; i < list.size(); i++) {
+            Student s = list.get(i);
             if (s.getStudentId().toLowerCase().contains(keyword)
                     || s.getFullName().toLowerCase().contains(keyword)
                     || s.getDepartment().toLowerCase().contains(keyword)) {

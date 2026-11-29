@@ -1,25 +1,21 @@
 package com.studentmanagement.model;
 
-/**
- * Represents a Bachelor's (undergraduate) student.
- *
- * OOP Concepts demonstrated here:
- *   Inheritance  - uses "extends Student" and calls super(...) constructor.
- *   Polymorphism - overrides getStudentType() and getAcademicDetails()
- *                  so the same method gives different output for each student type.
- */
+// Undergraduate student (Inheritance + Polymorphism)
 public class UndergraduateStudent extends Student {
 
-    private String majorTrack; // e.g. "Software Engineering", "AI"
+    private String majorTrack;
 
     public UndergraduateStudent(String studentId, String fullName, String email,
                                 String phone, String department, int semester,
                                 String majorTrack) {
-        super(studentId, fullName, email, phone, department, semester); // parent constructor
-        this.majorTrack = (majorTrack == null || majorTrack.isBlank()) ? "General" : majorTrack;
+        super(studentId, fullName, email, phone, department, semester);
+        if (majorTrack == null || majorTrack.trim().isEmpty()) {
+            this.majorTrack = "General";
+        } else {
+            this.majorTrack = majorTrack.trim();
+        }
     }
 
-    // ── Polymorphism: different answers for different student types ────────────
     @Override
     public String getStudentType() {
         return "Undergraduate";
@@ -27,12 +23,16 @@ public class UndergraduateStudent extends Student {
 
     @Override
     public String getAcademicDetails() {
-        return "BSc Program  |  Major: " + majorTrack + "  |  Semester " + getSemester() + " of 8";
+        return "BSc Program | Major: " + majorTrack + " | Semester " + getSemester() + " of 8";
     }
 
     @Override
-    public String getProgramDetail()          { return majorTrack; }
+    public String getProgramDetail() {
+        return majorTrack;
+    }
 
     @Override
-    public void   setProgramDetail(String v)  { this.majorTrack = v; }
+    public void setProgramDetail(String detail) {
+        this.majorTrack = detail;
+    }
 }

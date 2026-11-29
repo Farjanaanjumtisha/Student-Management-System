@@ -7,21 +7,21 @@ import com.studentmanagement.ui.LoginFrame;
 
 import javax.swing.SwingUtilities;
 
-/**
- * Application entry point.
- * Just creates the storage, services, and opens the login window.
- */
 public class Main {
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            DataStore dataStore = new DataStore();
-            dataStore.loadData();                       // load saved records from files
+        SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                DataStore dataStore = new DataStore();
+                dataStore.loadData();
 
-            StudentService studentService = new StudentService(dataStore);
-            ResultService resultService   = new ResultService(dataStore);
+                StudentService studentService = new StudentService(dataStore);
+                ResultService resultService = new ResultService(dataStore);
 
-            new LoginFrame(dataStore, studentService, resultService).setVisible(true);
+                LoginFrame login = new LoginFrame(dataStore, studentService, resultService);
+                login.setVisible(true);
+            }
         });
     }
 }

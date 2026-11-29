@@ -1,179 +1,99 @@
 package com.studentmanagement.service;
 
-import com.studentmanagement.database.DatabaseInitializer;
-import com.studentmanagement.database.DatabaseManager;
+import com.studentmanagement.database.DataStore;
 import com.studentmanagement.model.Student;
-import com.studentmanagement.model.UserAccount;
-import com.studentmanagement.model.UserAccount.Role;
-import com.studentmanagement.util.ValidationUtil;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
- * Business logic service for managing student records.
- * Implements {@link StudentOperations}.
+ * Handles all student CRUD operations (add, update, delete, search).
+ * Works directly with the DataStore's student list.
  */
-public class StudentService implements StudentOperations {
+public class StudentService {
 
-    private final DatabaseManager dbManager;
+    private final DataStore dataStore;
 
-    public StudentService(DatabaseManager dbManager) {
-        this.dbManager = dbManager;
+    public StudentService(DataStore dataStore) {
+        this.dataStore = dataStore;
     }
 
-    @Override
-    public void registerStudent(Student student) {
-        if (student == null) {
-            throw new IllegalArgumentException("Student data cannot be null.");
+    // ── Add a new student ─────────────────────────────────────────────────────
+    public void add(Student student) {
+        if (findById(student.getStudentId()) != null) {
+            throw new IllegalArgumentException("Student ID '" + student.getStudentId() + "' already exists.");
         }
-        String error = ValidationUtil.validateStudentInput(
-                student.getStudentId(),
-                student.getFullName(),
-                student.getEmail(),
-                student.getPhone(),
-                student.getDepartment(),
-                String.valueOf(student.getSemester())
-        );
-        if (error != null) {
-            throw new IllegalArgumentException(error);
-        }
-
-        dbManager.insertStudent(student);
-        // Automatically provision a student login account so the newly registered student can sign in.
-        dbManager.insertUserIfAbsent(new UserAccount(
-                student.getStudentId(),
-                DatabaseInitializer.DEFAULT_STUDENT_PASSWORD,
-                Role.STUDENT,
-                student.getStudentId()
-        ));
+        dataStore.getStudents().add(student);
+        dataStore.saveStudents();
     }
 
-    @Override
-    public void updateStudent(Student student) {
-        if (student == null) {
-            throw new IllegalArgumentException("Student data cannot be null.");
-        }
-        String error = ValidationUtil.validateStudentInput(
-                student.getStudentId(),
-                student.getFullName(),
-                student.getEmail(),
-                student.getPhone(),
-                student.getDepartment(),
-                String.valueOf(student.getSemester())
-        );
-        if (error != null) {
-            throw new IllegalArgumentException(error);
-        }
-        dbManager.updateStudent(student);
-    }
-
-    @Override
-    public int deleteStudent(String studentId) {
-        if (!ValidationUtil.isNotBlank(studentId)) {
-            throw new IllegalArgumentException("Student ID is required for deletion.");
-        }
-        return dbManager.deleteStudentCascade(studentId.trim());
-    }
-
-    @Override
-    public Student getStudentById(String studentId) {
-        return dbManager.findStudentById(studentId);
-    }
-
-    @Override
-    public List<Student> getAllStudents() {
-        return dbManager.getAllStudents();
-    }
-
-    @Override
-    public List<Student> searchStudents(String query) {
-        List<Student> all = dbManager.getAllStudents();
-        if (!ValidationUtil.isNotBlank(query)) {
-            return all;
-        }
-        String needle = query.trim().toLowerCase();
-        List<Student> matched = new ArrayList<>();
-        for (Student s : all) {
-            if (s.getStudentId().toLowerCase().contains(needle)
-                    || s.getFullName().toLowerCase().contains(needle)
-                    || s.getDepartment().toLowerCase().contains(needle)) {
-                matched.add(s);
+    // ── Update an existing student's details ──────────────────────────────────
+    public void update(Student updated) {
+        List<Student> list = dataStore.getStudents();
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).getStudentId().equalsIgnoreCase(updated.getStudentId())) {
+                list.set(i, updated);
+                dataStore.saveStudents();
+                return;
             }
         }
-        return matched;
+        throw new IllegalArgumentException("Student ID not found: " + updated.getStudentId());
     }
 
-    @Override
-    public List<Student> filterStudents(String query, String department,
-                                        String semesterFilter, String typeFilter) {
-        List<Student> base = searchStudents(query);
-        List<Student> filtered = new ArrayList<>();
-
-        for (Student s : base) {
-            if (ValidationUtil.isNotBlank(department) && !"All Departments".equalsIgnoreCase(department)) {
-                if (!s.getDepartment().equalsIgnoreCase(department)) {
-                    continue;
-                }
-            }
-            if (ValidationUtil.isNotBlank(semesterFilter) && !"All Semesters".equalsIgnoreCase(semesterFilter)) {
-                try {
-                    int targetSem = Integer.parseInt(semesterFilter.replace("Semester ", "").trim());
-                    if (s.getSemester() != targetSem) {
-                        continue;
-                    }
-                } catch (NumberFormatException ignored) {
-                    // Ignore unrecognized filter text.
-                }
-            }
-            if (ValidationUtil.isNotBlank(typeFilter) && !"All Types".equalsIgnoreCase(typeFilter)) {
-                if (!s.getStudentType().equalsIgnoreCase(typeFilter)) {
-                    continue;
-                }
-            }
-            filtered.add(s);
+    // ── Delete a student and all their results ────────────────────────────────
+    public void delete(String studentId) {
+        boolean removed = dataStore.getStudents()
+                .removeIf(s -> s.getStudentId().equalsIgnoreCase(studentId));
+        if (!removed) {
+            throw new IllegalArgumentException("Student not found: " + studentId);
         }
-        return filtered;
+
+        // Also delete this student's results (cascade delete)
+        dataStore.getResults()
+                .removeIf(r -> r.getStudentId().equalsIgnoreCase(studentId));
+
+        // Also remove their login account
+        dataStore.getUsers()
+                .removeIf(u -> u[0].equalsIgnoreCase(studentId));
+
+        dataStore.saveStudents();
+        dataStore.saveResults();
+        dataStore.saveUsers();
     }
 
-    @Override
-    public int getTotalStudentCount() {
-        return dbManager.getAllStudents().size();
-    }
-
-    public int countByType(String studentType) {
-        int count = 0;
-        for (Student s : dbManager.getAllStudents()) {
-            if (s.getStudentType().equalsIgnoreCase(studentType)) {
-                count++;
+    // ── Find one student by ID ────────────────────────────────────────────────
+    public Student findById(String studentId) {
+        for (Student s : dataStore.getStudents()) {
+            if (s.getStudentId().equalsIgnoreCase(studentId)) {
+                return s;
             }
         }
-        return count;
+        return null;
     }
 
-    public List<Student> getRecentStudents(int limit) {
-        List<Student> all = dbManager.getAllStudents();
-        List<Student> recent = new ArrayList<>();
-        int start = Math.max(0, all.size() - limit);
-        for (int i = all.size() - 1; i >= start; i--) {
-            recent.add(all.get(i));
-        }
-        return recent;
+    // ── Get all registered students ───────────────────────────────────────────
+    public List<Student> getAll() {
+        return dataStore.getStudents();
     }
 
-    public List<String> getAvailableDepartments() {
-        Set<String> depts = new LinkedHashSet<>();
-        depts.add("Computer Science & Engineering");
-        depts.add("Electrical & Electronic Engineering");
-        depts.add("Software Engineering");
-        depts.add("Business Administration");
-        depts.add("Civil Engineering");
-        depts.add("Mathematics & Physics");
-        for (Student s : dbManager.getAllStudents()) {
-            depts.add(s.getDepartment());
+    // ── Search by ID, name, or department ────────────────────────────────────
+    public List<Student> search(String query) {
+        if (query == null || query.isBlank()) {
+            return getAll();
         }
-        return new ArrayList<>(depts);
+        String keyword = query.toLowerCase();
+        List<Student> matches = new ArrayList<>();
+        for (Student s : dataStore.getStudents()) {
+            if (s.getStudentId().toLowerCase().contains(keyword)
+                    || s.getFullName().toLowerCase().contains(keyword)
+                    || s.getDepartment().toLowerCase().contains(keyword)) {
+                matches.add(s);
+            }
+        }
+        return matches;
+    }
+
+    public int getTotalCount() {
+        return dataStore.getStudents().size();
     }
 }

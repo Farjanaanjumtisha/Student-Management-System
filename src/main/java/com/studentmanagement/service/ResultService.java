@@ -1,129 +1,117 @@
 package com.studentmanagement.service;
 
-import com.studentmanagement.database.DatabaseManager;
+import com.studentmanagement.database.DataStore;
 import com.studentmanagement.model.Result;
-import com.studentmanagement.util.ValidationUtil;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Business logic service for academic results, automatic grading, and GPA computation.
- * Implements {@link ResultOperations}.
+ * Handles all academic result operations and GPA calculation.
+ * Works directly with the DataStore's result list.
  */
-public class ResultService implements ResultOperations {
+public class ResultService {
 
-    private final DatabaseManager dbManager;
+    private final DataStore dataStore;
+    private int nextId = 1; // auto-incremented result ID
 
-    public ResultService(DatabaseManager dbManager) {
-        this.dbManager = dbManager;
-    }
-
-    @Override
-    public Result addResult(String studentId, String courseCode, String courseName,
-                            int semester, double marks) {
-        String error = ValidationUtil.validateResultInput(
-                studentId, courseCode, courseName,
-                String.valueOf(semester), String.valueOf(marks)
-        );
-        if (error != null) {
-            throw new IllegalArgumentException(error);
+    public ResultService(DataStore dataStore) {
+        this.dataStore = dataStore;
+        // Find the highest existing result ID so we don't reuse IDs
+        for (Result r : dataStore.getResults()) {
+            if (r.getResultId() >= nextId) {
+                nextId = r.getResultId() + 1;
+            }
         }
+    }
 
-        if (dbManager.findStudentById(studentId.trim()) == null) {
-            throw new IllegalArgumentException(
-                    "Student ID '" + studentId.trim() + "' does not exist. Register the student first.");
+    // ── Add a new result (grade is calculated automatically) ──────────────────
+    public void add(String studentId, String courseCode, String courseName,
+                    int semester, double marks) {
+        String grade      = GradeCalculator.getGrade(marks);
+        double gradePoint = GradeCalculator.getGradePoint(marks);
+
+        Result result = new Result(nextId++, studentId, courseCode, courseName,
+                semester, marks, grade, gradePoint);
+        dataStore.getResults().add(result);
+        dataStore.saveResults();
+    }
+
+    // ── Update marks and recalculate grade automatically ──────────────────────
+    public void update(int resultId, String courseCode, String courseName,
+                       int semester, double marks) {
+        for (Result r : dataStore.getResults()) {
+            if (r.getResultId() == resultId) {
+                r.setCourseCode(courseCode);
+                r.setCourseName(courseName);
+                r.setSemester(semester);
+                r.setMarks(marks);
+                r.setGrade(GradeCalculator.getGrade(marks));       // auto recalculate
+                r.setGradePoint(GradeCalculator.getGradePoint(marks));
+                dataStore.saveResults();
+                return;
+            }
         }
-
-        GradeCalculator.GradeEvaluation eval = GradeCalculator.evaluate(marks);
-        Result result = new Result(
-                0,
-                studentId.trim(),
-                courseCode.trim().toUpperCase(),
-                courseName.trim(),
-                semester,
-                marks,
-                eval.getLetterGrade(),
-                eval.getGradePoint()
-        );
-        return dbManager.insertResult(result);
+        throw new IllegalArgumentException("Result not found: ID " + resultId);
     }
 
-    @Override
-    public void updateResult(int resultId, String courseCode, String courseName,
-                             int semester, double marks) {
-        Result existing = dbManager.findResultById(resultId);
-        if (existing == null) {
-            throw new IllegalArgumentException("Result record #" + resultId + " was not found.");
+    // ── Delete a result by its ID ─────────────────────────────────────────────
+    public void delete(int resultId) {
+        boolean removed = dataStore.getResults()
+                .removeIf(r -> r.getResultId() == resultId);
+        if (!removed) {
+            throw new IllegalArgumentException("Result not found: ID " + resultId);
         }
+        dataStore.saveResults();
+    }
 
-        String error = ValidationUtil.validateResultInput(
-                existing.getStudentId(), courseCode, courseName,
-                String.valueOf(semester), String.valueOf(marks)
-        );
-        if (error != null) {
-            throw new IllegalArgumentException(error);
+    // ── Get all results ───────────────────────────────────────────────────────
+    public List<Result> getAll() {
+        return dataStore.getResults();
+    }
+
+    // ── Get results for one student ───────────────────────────────────────────
+    public List<Result> getByStudentId(String studentId) {
+        List<Result> list = new ArrayList<>();
+        for (Result r : dataStore.getResults()) {
+            if (r.getStudentId().equalsIgnoreCase(studentId)) {
+                list.add(r);
+            }
         }
-
-        GradeCalculator.GradeEvaluation eval = GradeCalculator.evaluate(marks);
-        Result updated = new Result(
-                resultId,
-                existing.getStudentId(),
-                courseCode.trim().toUpperCase(),
-                courseName.trim(),
-                semester,
-                marks,
-                eval.getLetterGrade(),
-                eval.getGradePoint()
-        );
-        dbManager.updateResult(updated);
+        return list;
     }
 
-    @Override
-    public void deleteResult(int resultId) {
-        dbManager.deleteResult(resultId);
+    // ── Find one result by ID ─────────────────────────────────────────────────
+    public Result findById(int resultId) {
+        for (Result r : dataStore.getResults()) {
+            if (r.getResultId() == resultId) {
+                return r;
+            }
+        }
+        return null;
     }
 
-    @Override
-    public List<Result> getAllResults() {
-        return dbManager.getAllResults();
-    }
-
-    @Override
-    public List<Result> getResultsByStudentId(String studentId) {
-        return dbManager.findResultsByStudentId(studentId);
-    }
-
-    public Result getResultById(int resultId) {
-        return dbManager.findResultById(resultId);
-    }
-
-    @Override
+    // ── Calculate GPA (average grade point) for a student ────────────────────
     public double calculateGpa(String studentId) {
-        List<Result> studentResults = getResultsByStudentId(studentId);
-        if (studentResults.isEmpty()) {
-            return 0.0;
+        List<Result> results = getByStudentId(studentId);
+        if (results.isEmpty()) return 0.0;
+        double total = 0;
+        for (Result r : results) {
+            total += r.getGradePoint();
         }
-        double totalGradePoints = 0.0;
-        for (Result r : studentResults) {
-            totalGradePoints += r.getGradePoint();
-        }
-        return totalGradePoints / studentResults.size();
+        return total / results.size();
     }
 
-    public double calculateOverallAverageMarks() {
-        List<Result> all = dbManager.getAllResults();
-        if (all.isEmpty()) {
-            return 0.0;
-        }
-        double total = 0.0;
-        for (Result r : all) {
-            total += r.getMarks();
-        }
+    // ── Calculate overall average marks across all stored results ─────────────
+    public double getOverallAvgMarks() {
+        List<Result> all = dataStore.getResults();
+        if (all.isEmpty()) return 0.0;
+        double total = 0;
+        for (Result r : all) total += r.getMarks();
         return total / all.size();
     }
 
-    @Override
-    public int getTotalResultCount() {
-        return dbManager.getAllResults().size();
+    public int getTotalCount() {
+        return dataStore.getResults().size();
     }
 }

@@ -1,188 +1,381 @@
 package com.studentmanagement.ui;
 
+import com.studentmanagement.database.DataStore;
+import com.studentmanagement.model.Result;
 import com.studentmanagement.model.Student;
-import com.studentmanagement.service.AuthService;
 import com.studentmanagement.service.ResultService;
 import com.studentmanagement.service.StudentService;
-import com.studentmanagement.ui.panels.ProfilePanel;
-import com.studentmanagement.ui.panels.SearchPanel;
-import com.studentmanagement.ui.panels.StudentResultsPanel;
-import com.studentmanagement.util.UIHelper;
 
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.border.EmptyBorder;
-import java.awt.BorderLayout;
-import java.awt.CardLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import javax.swing.*;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.util.List;
 
 /**
- * Student-facing portal allowing read-only access to personal profile, academic details,
- * examination results, GPA, and a privacy-safe student directory search.
- * Administrator actions are strictly excluded.
+ * Student portal — read-only view of personal and academic information.
+ * No admin controls are present here.
+ *
+ * Three tabs:
+ *   1. My Profile  — personal + academic details (uses polymorphic methods!)
+ *   2. My Results  — course-wise grades and GPA
+ *   3. Directory   — search other students (private details hidden)
  */
 public class StudentDashboard extends JFrame {
 
-    private static final String CARD_PROFILE = "PROFILE";
-    private static final String CARD_RESULTS = "RESULTS";
-    private static final String CARD_DIRECTORY = "DIRECTORY";
-
-    private final Student student;
-    private final AuthService authService;
+    private final Student        student;
+    private final DataStore      dataStore;
     private final StudentService studentService;
-    private final ResultService resultService;
+    private final ResultService  resultService;
 
-    private CardLayout cardLayout;
-    private JPanel contentContainer;
-    private JLabel headerSectionLabel;
-    private SearchPanel directoryPanel;
+    private static final Color NAVY   = new Color(25,  55, 109);
+    private static final Color BLUE   = new Color(37,  99, 235);
+    private static final Color GREEN  = new Color(22, 163,  74);
+    private static final Color RED    = new Color(220,  38,  38);
+    private static final Color BG     = new Color(245, 247, 250);
+    private static final Color HEADER = new Color(30,  41,  59);
 
-    private final Map<String, NavItem> navItems = new LinkedHashMap<>();
-
-    private static final class NavItem {
-        final JButton button;
-        final UIHelper.IconType iconType;
-        final String headerTitle;
-
-        NavItem(JButton button, UIHelper.IconType iconType, String headerTitle) {
-            this.button = button;
-            this.iconType = iconType;
-            this.headerTitle = headerTitle;
-        }
-    }
-
-    public StudentDashboard(Student student, AuthService authService,
+    public StudentDashboard(Student student, DataStore dataStore,
                             StudentService studentService, ResultService resultService) {
-        this.student = student;
-        this.authService = authService;
+        this.student        = student;
+        this.dataStore      = dataStore;
         this.studentService = studentService;
-        this.resultService = resultService;
+        this.resultService  = resultService;
         buildUI();
-        navigateTo(CARD_PROFILE);
     }
 
     private void buildUI() {
-        setTitle("Student Management System - Student Portal");
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1120, 720);
-        setMinimumSize(new Dimension(920, 600));
+        setTitle("Student Management System — Student Portal");
+        setSize(1050, 680);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
-        // Sidebar
-        JPanel sidebar = new JPanel();
-        sidebar.setBackground(UIHelper.NAVY_DARK);
-        sidebar.setPreferredSize(new Dimension(235, 0));
-        sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
-        sidebar.setBorder(new EmptyBorder(20, 14, 20, 14));
+        // Top header
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(NAVY);
+        header.setBorder(BorderFactory.createEmptyBorder(14, 22, 14, 22));
+        JLabel nameLabel = new JLabel("Welcome, " + student.getFullName());
+        nameLabel.setFont(new Font("Segoe UI", Font.BOLD, 17));
+        nameLabel.setForeground(Color.WHITE);
+        JButton logoutBtn = makeButton("Logout", RED);
+        logoutBtn.addActionListener(e -> logout());
+        JLabel info = new JLabel(student.getStudentId() + "  |  " + student.getStudentType());
+        info.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        info.setForeground(new Color(148, 163, 184));
+        JPanel rightHeader = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        rightHeader.setOpaque(false);
+        rightHeader.add(info);
+        rightHeader.add(logoutBtn);
+        header.add(nameLabel, BorderLayout.WEST);
+        header.add(rightHeader, BorderLayout.EAST);
+        add(header, BorderLayout.NORTH);
 
-        JPanel brandBox = new JPanel(new BorderLayout(10, 0));
-        brandBox.setOpaque(false);
-        brandBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 56));
-        brandBox.setBorder(new EmptyBorder(0, 6, 16, 6));
-        JLabel logo = new JLabel(UIHelper.createIcon(UIHelper.IconType.LOGO, 28, new Color(96, 165, 250)));
-        JLabel brandTitle = new JLabel("<html><b>SMS Portal</b><br><span style='font-size:10px;color:#94A3B8;'>Student View</span></html>");
-        brandTitle.setForeground(Color.WHITE);
-        brandTitle.setFont(UIHelper.FONT_BODY);
-        brandBox.add(logo, BorderLayout.WEST);
-        brandBox.add(brandTitle, BorderLayout.CENTER);
-        sidebar.add(brandBox);
+        // Tabs
+        JTabbedPane tabs = new JTabbedPane();
+        tabs.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        tabs.addTab("  My Profile  ",   buildProfileTab());
+        tabs.addTab("  My Results  ",   buildResultsTab());
+        tabs.addTab("  Directory  ",    buildDirectoryTab());
+        add(tabs, BorderLayout.CENTER);
+    }
 
-        sidebar.add(Box.createVerticalStrut(10));
+    // ─────────────────────────────────────────────────────────────────────────
+    //  TAB 1 — Profile (uses polymorphic getStudentType / getAcademicDetails)
+    // ─────────────────────────────────────────────────────────────────────────
 
-        addNavButton(sidebar, CARD_PROFILE, "Profile & Academics", UIHelper.IconType.PROFILE,
-                "Welcome, " + student.getFullName());
-        addNavButton(sidebar, CARD_RESULTS, "My Results & GPA", UIHelper.IconType.RESULTS,
-                "My Examination Results");
-        addNavButton(sidebar, CARD_DIRECTORY, "Student Directory", UIHelper.IconType.SEARCH,
-                "Permitted Student Directory");
+    private JPanel buildProfileTab() {
+        JPanel panel = new JPanel(new BorderLayout(0, 18));
+        panel.setBackground(BG);
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
 
-        sidebar.add(Box.createVerticalGlue());
+        JLabel title = new JLabel("My Profile & Academic Details");
+        title.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        title.setForeground(HEADER);
+        panel.add(title, BorderLayout.NORTH);
 
-        JButton logoutBtn = UIHelper.createSidebarButton("Logout", UIHelper.IconType.LOGOUT);
-        logoutBtn.addActionListener(e -> handleLogout());
-        sidebar.add(logoutBtn);
+        JPanel cards = new JPanel(new GridLayout(1, 2, 18, 0));
+        cards.setOpaque(false);
 
-        add(sidebar, BorderLayout.WEST);
+        // Personal info card
+        JPanel personalCard = infoCard("Personal Information");
+        addInfoRow(personalCard, "Student ID",     student.getStudentId());
+        addInfoRow(personalCard, "Full Name",      student.getFullName());
+        addInfoRow(personalCard, "Email",          student.getEmail());
+        addInfoRow(personalCard, "Phone",          student.getPhone());
+        cards.add(personalCard);
 
-        // Right Main Area
-        JPanel rightArea = new JPanel(new BorderLayout());
-        rightArea.setBackground(UIHelper.BG_LIGHT);
+        // Academic info card — calls polymorphic methods on the Student reference
+        double gpa = resultService.calculateGpa(student.getStudentId());
+        int    courseCount = resultService.getByStudentId(student.getStudentId()).size();
 
-        JPanel topHeader = new JPanel(new BorderLayout());
-        topHeader.setBackground(Color.WHITE);
-        topHeader.setPreferredSize(new Dimension(0, 62));
-        topHeader.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, UIHelper.BORDER_SUBTLE),
-                new EmptyBorder(0, 24, 0, 24)
+        JPanel acadCard = infoCard("Academic Information");
+        addInfoRow(acadCard, "Program Type",    student.getStudentType());     // polymorphism!
+        addInfoRow(acadCard, "Department",      student.getDepartment());
+        addInfoRow(acadCard, "Semester",        "Semester " + student.getSemester());
+        addInfoRow(acadCard, "Academic Details", student.getAcademicDetails()); // polymorphism!
+        addInfoRow(acadCard, "Courses Done",    String.valueOf(courseCount));
+        addInfoRow(acadCard, "Cumulative GPA",  courseCount == 0 ? "No results yet"
+                : String.format("%.2f / 4.00", gpa));
+        cards.add(acadCard);
+
+        panel.add(cards, BorderLayout.CENTER);
+
+        JLabel note = new JLabel("Contact Administration to update your personal details.");
+        note.setFont(new Font("Segoe UI", Font.ITALIC, 11));
+        note.setForeground(new Color(100, 116, 139));
+        note.setHorizontalAlignment(SwingConstants.CENTER);
+        panel.add(note, BorderLayout.SOUTH);
+        return panel;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  TAB 2 — My Results & GPA
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private JPanel buildResultsTab() {
+        JPanel panel = new JPanel(new BorderLayout(0, 16));
+        panel.setBackground(BG);
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
+
+        JLabel title = new JLabel("My Examination Results");
+        title.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        title.setForeground(HEADER);
+        panel.add(title, BorderLayout.NORTH);
+
+        List<Result> results = resultService.getByStudentId(student.getStudentId());
+        double gpa = resultService.calculateGpa(student.getStudentId());
+        double avgMarks = results.isEmpty() ? 0 :
+                results.stream().mapToDouble(Result::getMarks).average().orElse(0);
+
+        // Three stat cards
+        JPanel statsRow = new JPanel(new GridLayout(1, 3, 16, 0));
+        statsRow.setOpaque(false);
+        statsRow.add(statCard("Courses Recorded",  String.valueOf(results.size()), BLUE));
+        statsRow.add(statCard("Cumulative GPA",    results.isEmpty() ? "N/A" : String.format("%.2f / 4.00", gpa), GREEN));
+        statsRow.add(statCard("Average Marks",     results.isEmpty() ? "N/A" : String.format("%.1f%%", avgMarks), NAVY));
+        panel.add(statsRow, BorderLayout.CENTER);  // temp position
+
+        // Results table
+        String[] cols = { "Course Code", "Course Name", "Semester", "Marks", "Grade", "Grade Point" };
+        DefaultTableModel model = new DefaultTableModel(cols, 0) {
+            public boolean isCellEditable(int r, int c) { return false; }
+        };
+        for (Result r : results) {
+            model.addRow(new Object[]{
+                    r.getCourseCode(), r.getCourseName(), "Semester " + r.getSemester(),
+                    String.format("%.1f", r.getMarks()), r.getGrade(),
+                    String.format("%.2f", r.getGradePoint())
+            });
+        }
+        JTable table = makeTable(model);
+        // Color the grade column
+        table.getColumnModel().getColumn(4).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable t, Object v, boolean sel,
+                                                            boolean foc, int row, int col) {
+                Component c = super.getTableCellRendererComponent(t, v, sel, foc, row, col);
+                setHorizontalAlignment(CENTER);
+                setFont(new Font("Segoe UI", Font.BOLD, 12));
+                if (!sel) {
+                    String g = v == null ? "" : v.toString();
+                    if (g.startsWith("A") || g.startsWith("B")) c.setForeground(GREEN);
+                    else if ("F".equals(g))                       c.setForeground(RED);
+                    else                                           c.setForeground(new Color(217, 119, 6));
+                }
+                return c;
+            }
+        });
+
+        // Build the full tab content
+        JPanel contentArea = new JPanel(new BorderLayout(0, 14));
+        contentArea.setOpaque(false);
+        contentArea.add(statsRow, BorderLayout.NORTH);
+        contentArea.add(wrapTable(table), BorderLayout.CENTER);
+
+        panel.remove(statsRow); // remove from earlier placeholder
+        panel.add(contentArea, BorderLayout.CENTER);
+
+        if (results.isEmpty()) {
+            JLabel empty = new JLabel("No results recorded yet. Contact administration.");
+            empty.setFont(new Font("Segoe UI", Font.ITALIC, 13));
+            empty.setForeground(new Color(100, 116, 139));
+            empty.setHorizontalAlignment(SwingConstants.CENTER);
+            panel.add(empty, BorderLayout.SOUTH);
+        }
+        return panel;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  TAB 3 — Student Directory (private info is hidden)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private JPanel buildDirectoryTab() {
+        JPanel panel = new JPanel(new BorderLayout(0, 14));
+        panel.setBackground(BG);
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
+
+        JPanel topBar = new JPanel(new BorderLayout());
+        topBar.setOpaque(false);
+        JLabel title = new JLabel("Student Directory");
+        title.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        title.setForeground(HEADER);
+        JLabel note = new JLabel("Private contact details (email, phone) are not shown.");
+        note.setFont(new Font("Segoe UI", Font.ITALIC, 12));
+        note.setForeground(new Color(100, 116, 139));
+        topBar.add(title, BorderLayout.NORTH);
+        topBar.add(note, BorderLayout.SOUTH);
+        panel.add(topBar, BorderLayout.NORTH);
+
+        JPanel card = new JPanel(new BorderLayout(0, 10));
+        card.setBackground(Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(226, 232, 240)),
+                BorderFactory.createEmptyBorder(14, 14, 14, 14)
         ));
 
-        headerSectionLabel = new JLabel("Welcome, " + student.getFullName());
-        headerSectionLabel.setFont(UIHelper.FONT_APP_TITLE);
-        headerSectionLabel.setForeground(UIHelper.TEXT_DARK);
+        JPanel searchRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        searchRow.setOpaque(false);
+        JTextField searchField = new JTextField(22);
+        JButton searchBtn = makeButton("Search", BLUE);
+        JButton allBtn    = makeButton("Show All", new Color(100, 116, 139));
 
-        JLabel studentBadge = new JLabel(
-                student.getStudentId() + "  |  " + student.getStudentType() + "  |  " + student.getDepartment());
-        studentBadge.setFont(UIHelper.FONT_BODY_BOLD);
-        studentBadge.setForeground(UIHelper.PRIMARY_BLUE);
+        // Table (no email or phone columns)
+        String[] cols = { "Student ID", "Full Name", "Program Type", "Department", "Semester" };
+        DefaultTableModel model = new DefaultTableModel(cols, 0) {
+            public boolean isCellEditable(int r, int c) { return false; }
+        };
+        JTable table = makeTable(model);
 
-        topHeader.add(headerSectionLabel, BorderLayout.WEST);
-        topHeader.add(studentBadge, BorderLayout.EAST);
-        rightArea.add(topHeader, BorderLayout.NORTH);
-
-        cardLayout = new CardLayout();
-        contentContainer = new JPanel(cardLayout);
-        contentContainer.setBackground(UIHelper.BG_LIGHT);
-
-        ProfilePanel profilePanel = new ProfilePanel(student, resultService);
-        StudentResultsPanel resultsPanel = new StudentResultsPanel(student, resultService);
-        directoryPanel = new SearchPanel(studentService, resultService, false, null);
-
-        contentContainer.add(profilePanel, CARD_PROFILE);
-        contentContainer.add(resultsPanel, CARD_RESULTS);
-        contentContainer.add(directoryPanel, CARD_DIRECTORY);
-
-        rightArea.add(contentContainer, BorderLayout.CENTER);
-        add(rightArea, BorderLayout.CENTER);
-    }
-
-    private void addNavButton(JPanel sidebar, String cardKey, String text,
-                              UIHelper.IconType iconType, String headerTitle) {
-        JButton btn = UIHelper.createSidebarButton(text, iconType);
-        btn.addActionListener(e -> navigateTo(cardKey));
-        sidebar.add(btn);
-        sidebar.add(Box.createVerticalStrut(6));
-        navItems.put(cardKey, new NavItem(btn, iconType, headerTitle));
-    }
-
-    private void navigateTo(String cardKey) {
-        cardLayout.show(contentContainer, cardKey);
-        for (Map.Entry<String, NavItem> entry : navItems.entrySet()) {
-            boolean active = entry.getKey().equals(cardKey);
-            NavItem item = entry.getValue();
-            UIHelper.setSidebarButtonActive(item.button, item.iconType, active);
-            if (active) {
-                headerSectionLabel.setText(item.headerTitle);
+        // Helper to fill the table from a list
+        Runnable fillTable = () -> {
+            String query = searchField.getText().trim();
+            List<Student> list = studentService.search(query);
+            model.setRowCount(0);
+            for (Student s : list) {
+                model.addRow(new Object[]{
+                        s.getStudentId(), s.getFullName(), s.getStudentType(),
+                        s.getDepartment(), "Semester " + s.getSemester()
+                });
             }
-        }
-        if (CARD_DIRECTORY.equals(cardKey) && directoryPanel != null) {
-            directoryPanel.refreshData();
-        }
+        };
+
+        searchBtn.addActionListener(e -> fillTable.run());
+        allBtn.addActionListener(e -> { searchField.setText(""); fillTable.run(); });
+        searchField.addActionListener(e -> fillTable.run());
+        fillTable.run(); // fill on first open
+
+        searchRow.add(new JLabel("Search (ID or Name):"));
+        searchRow.add(searchField);
+        searchRow.add(searchBtn);
+        searchRow.add(allBtn);
+        card.add(searchRow, BorderLayout.NORTH);
+        card.add(wrapTable(table), BorderLayout.CENTER);
+        panel.add(card, BorderLayout.CENTER);
+        return panel;
     }
 
-    private void handleLogout() {
-        boolean confirm = UIHelper.confirmAction(this, "Logout", "Return to the login screen?");
-        if (confirm) {
-            new LoginFrame(authService, studentService, resultService).setVisible(true);
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Logout
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private void logout() {
+        if (JOptionPane.showConfirmDialog(this, "Return to login screen?",
+                "Logout", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+            new LoginFrame(dataStore,
+                    new com.studentmanagement.service.StudentService(dataStore),
+                    new com.studentmanagement.service.ResultService(dataStore)).setVisible(true);
             dispose();
         }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Simple UI helpers
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private JButton makeButton(String text, Color bg) {
+        JButton btn = new JButton(text);
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btn.setBackground(bg);
+        btn.setForeground(Color.WHITE);
+        btn.setFocusPainted(false);
+        btn.setBorderPainted(false);
+        btn.setOpaque(true);
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btn.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
+        return btn;
+    }
+
+    private JTable makeTable(DefaultTableModel model) {
+        JTable table = new JTable(model);
+        table.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        table.setRowHeight(32);
+        table.setShowHorizontalLines(true);
+        table.setShowVerticalLines(false);
+        table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 12));
+        table.getTableHeader().setBackground(HEADER);
+        table.getTableHeader().setForeground(Color.WHITE);
+        table.setSelectionBackground(new Color(219, 234, 254));
+        table.setGridColor(new Color(226, 232, 240));
+        return table;
+    }
+
+    private JScrollPane wrapTable(JTable table) {
+        JScrollPane sp = new JScrollPane(table);
+        sp.setBorder(BorderFactory.createLineBorder(new Color(226, 232, 240)));
+        return sp;
+    }
+
+    private JPanel infoCard(String title) {
+        JPanel card = new JPanel();
+        card.setBackground(Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(226, 232, 240)),
+                BorderFactory.createEmptyBorder(16, 18, 16, 18)
+        ));
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        JLabel titleLbl = new JLabel(title);
+        titleLbl.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        titleLbl.setForeground(BLUE);
+        titleLbl.setAlignmentX(LEFT_ALIGNMENT);
+        card.add(titleLbl);
+        card.add(Box.createVerticalStrut(12));
+        return card;
+    }
+
+    private void addInfoRow(JPanel card, String label, String value) {
+        JPanel row = new JPanel(new BorderLayout(12, 0));
+        row.setOpaque(false);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
+        row.setAlignmentX(LEFT_ALIGNMENT);
+        JLabel lbl = new JLabel(label + ":");
+        lbl.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lbl.setForeground(new Color(100, 116, 139));
+        lbl.setPreferredSize(new Dimension(130, 24));
+        JLabel val = new JLabel(value == null || value.isBlank() ? "—" : value);
+        val.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        val.setForeground(HEADER);
+        row.add(lbl, BorderLayout.WEST);
+        row.add(val, BorderLayout.CENTER);
+        card.add(row);
+        card.add(Box.createVerticalStrut(6));
+    }
+
+    private JPanel statCard(String title, String value, Color accent) {
+        JPanel p = new JPanel(new BorderLayout(0, 6));
+        p.setBackground(Color.WHITE);
+        p.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(3, 0, 0, 0, accent),
+                BorderFactory.createEmptyBorder(14, 16, 14, 16)
+        ));
+        JLabel titleLbl = new JLabel(title);
+        titleLbl.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        titleLbl.setForeground(new Color(100, 116, 139));
+        JLabel valueLbl = new JLabel(value);
+        valueLbl.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        valueLbl.setForeground(HEADER);
+        p.add(titleLbl, BorderLayout.NORTH);
+        p.add(valueLbl, BorderLayout.CENTER);
+        return p;
     }
 }

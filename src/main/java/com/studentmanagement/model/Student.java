@@ -1,158 +1,59 @@
 package com.studentmanagement.model;
 
 /**
- * Abstract base class representing a Student in the Student Management System.
+ * Abstract base class for every student in the system.
  *
- * <p>OOP Concepts Demonstrated:
- * <ul>
- *   <li><b>Abstraction:</b> Declared abstract with abstract methods
- *       ({@link #getStudentType()}, {@link #getAcademicDetails()}) that subclasses must implement.</li>
- *   <li><b>Encapsulation:</b> All fields are {@code private} and accessed through validated
- *       constructors, getters, and setters.</li>
- *   <li><b>Inheritance:</b> Serves as the parent class for concrete student types
- *       ({@link UndergraduateStudent}, {@link PostgraduateStudent}).</li>
- *   <li><b>Polymorphism:</b> Subclasses override {@link #getStudentType()},
- *       {@link #getAcademicDetails()}, and {@link #displayStudentInformation()}.</li>
- * </ul>
+ * OOP Concepts demonstrated here:
+ *   Encapsulation - all fields are private; accessed only via getters/setters.
+ *   Abstraction   - abstract methods force every subclass to supply their own answers.
  */
 public abstract class Student {
 
+    // ── Encapsulation: private fields ─────────────────────────────────────────
     private String studentId;
     private String fullName;
     private String email;
     private String phone;
     private String department;
-    private int semester;
+    private int    semester;
 
-    /**
-     * Constructs a new Student with validated core attributes.
-     *
-     * @param studentId  unique student identifier
-     * @param fullName   student's full name
-     * @param email      valid email address
-     * @param phone      contact phone number
-     * @param department academic department name
-     * @param semester   current semester (1 to 12)
-     */
-    protected Student(String studentId, String fullName, String email,
-                      String phone, String department, int semester) {
-        setStudentId(studentId);
-        setFullName(fullName);
-        setEmail(email);
-        setPhone(phone);
-        setDepartment(department);
-        setSemester(semester);
+    // Constructor used by all subclasses via super(...)
+    public Student(String studentId, String fullName, String email,
+                   String phone, String department, int semester) {
+        this.studentId  = studentId;
+        this.fullName   = fullName;
+        this.email      = email;
+        this.phone      = phone;
+        this.department = department;
+        this.semester   = semester;
     }
 
-    /**
-     * Returns the student category (for example, "Undergraduate" or "Postgraduate").
-     * Implemented differently by each subclass to demonstrate polymorphism.
-     */
-    public abstract String getStudentType();
+    // ── Abstraction: subclasses MUST implement these ───────────────────────────
+    public abstract String getStudentType();     // "Undergraduate" or "Postgraduate"
+    public abstract String getAcademicDetails(); // program description
+    public abstract String getProgramDetail();   // major track or research topic
+    public abstract void   setProgramDetail(String value);
 
-    /**
-     * Returns program-specific academic details for this student.
-     * Implemented differently by each subclass to demonstrate polymorphism.
-     */
-    public abstract String getAcademicDetails();
+    // ── Getters and Setters (Encapsulation) ───────────────────────────────────
+    public String getStudentId()           { return studentId; }
 
-    /**
-     * Returns the program-specific extra attribute value (such as major track or research topic)
-     * so storage and forms can persist and display it uniformly.
-     */
-    public abstract String getProgramDetail();
+    public String getFullName()            { return fullName; }
+    public void   setFullName(String v)    { this.fullName = v; }
 
-    /**
-     * Updates the program-specific extra attribute value.
-     */
-    public abstract void setProgramDetail(String programDetail);
+    public String getEmail()               { return email; }
+    public void   setEmail(String v)       { this.email = v; }
 
-    /**
-     * Returns a formatted summary of the student's information.
-     * Subclasses override this method to append their specialized details.
-     */
-    public String displayStudentInformation() {
-        return String.format(
-                "Student ID   : %s%n"
-                        + "Full Name    : %s%n"
-                        + "Program Type : %s%n"
-                        + "Department   : %s%n"
-                        + "Semester     : %d%n"
-                        + "Email        : %s%n"
-                        + "Phone        : %s%n"
-                        + "Academic Info: %s",
-                studentId, fullName, getStudentType(), department,
-                semester, email, phone, getAcademicDetails());
-    }
+    public String getPhone()               { return phone; }
+    public void   setPhone(String v)       { this.phone = v; }
 
-    public String getStudentId() {
-        return studentId;
-    }
+    public String getDepartment()          { return department; }
+    public void   setDepartment(String v)  { this.department = v; }
 
-    public void setStudentId(String studentId) {
-        if (studentId == null || studentId.trim().isEmpty()) {
-            throw new IllegalArgumentException("Student ID cannot be empty.");
-        }
-        this.studentId = studentId.trim();
-    }
-
-    public String getFullName() {
-        return fullName;
-    }
-
-    public void setFullName(String fullName) {
-        if (fullName == null || fullName.trim().isEmpty()) {
-            throw new IllegalArgumentException("Full name cannot be empty.");
-        }
-        this.fullName = fullName.trim();
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        if (email == null || !email.trim().contains("@")) {
-            throw new IllegalArgumentException("A valid email address is required.");
-        }
-        this.email = email.trim();
-    }
-
-    public String getPhone() {
-        return phone;
-    }
-
-    public void setPhone(String phone) {
-        if (phone == null || phone.trim().isEmpty()) {
-            throw new IllegalArgumentException("Phone number cannot be empty.");
-        }
-        this.phone = phone.trim();
-    }
-
-    public String getDepartment() {
-        return department;
-    }
-
-    public void setDepartment(String department) {
-        if (department == null || department.trim().isEmpty()) {
-            throw new IllegalArgumentException("Department cannot be empty.");
-        }
-        this.department = department.trim();
-    }
-
-    public int getSemester() {
-        return semester;
-    }
-
-    public void setSemester(int semester) {
-        if (semester < 1 || semester > 12) {
-            throw new IllegalArgumentException("Semester must be between 1 and 12.");
-        }
-        this.semester = semester;
-    }
+    public int    getSemester()            { return semester; }
+    public void   setSemester(int v)       { this.semester = v; }
 
     @Override
     public String toString() {
-        return studentId + " - " + fullName + " (" + getStudentType() + ")";
+        return studentId + " - " + fullName;
     }
 }

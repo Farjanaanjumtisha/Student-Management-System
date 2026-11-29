@@ -1,65 +1,38 @@
 package com.studentmanagement.model;
 
 /**
- * Represents an undergraduate student.
+ * Represents a Bachelor's (undergraduate) student.
  *
- * <p>Demonstrates <b>Inheritance</b> (extends {@link Student} and invokes {@code super(...)})
- * and <b>Polymorphism</b> (overrides {@link #getStudentType()}, {@link #getAcademicDetails()},
- * and {@link #displayStudentInformation()}).
+ * OOP Concepts demonstrated here:
+ *   Inheritance  - uses "extends Student" and calls super(...) constructor.
+ *   Polymorphism - overrides getStudentType() and getAcademicDetails()
+ *                  so the same method gives different output for each student type.
  */
 public class UndergraduateStudent extends Student {
 
-    public static final String TYPE_NAME = "Undergraduate";
+    private String majorTrack; // e.g. "Software Engineering", "AI"
 
-    private String majorTrack;
-
-    /**
-     * Constructs an UndergraduateStudent with all core and undergraduate-specific details.
-     */
     public UndergraduateStudent(String studentId, String fullName, String email,
                                 String phone, String department, int semester,
                                 String majorTrack) {
-        super(studentId, fullName, email, phone, department, semester);
-        setMajorTrack(majorTrack);
+        super(studentId, fullName, email, phone, department, semester); // parent constructor
+        this.majorTrack = (majorTrack == null || majorTrack.isBlank()) ? "General" : majorTrack;
     }
 
-    public String getMajorTrack() {
-        return majorTrack;
-    }
-
-    public void setMajorTrack(String majorTrack) {
-        if (majorTrack == null || majorTrack.trim().isEmpty()) {
-            this.majorTrack = "General Track";
-        } else {
-            this.majorTrack = majorTrack.trim();
-        }
-    }
-
+    // ── Polymorphism: different answers for different student types ────────────
     @Override
     public String getStudentType() {
-        return TYPE_NAME;
+        return "Undergraduate";
     }
 
     @Override
     public String getAcademicDetails() {
-        return "B.Sc. / Bachelor's Program | Major Track: " + majorTrack
-                + " | Semester " + getSemester() + " of 8";
+        return "BSc Program  |  Major: " + majorTrack + "  |  Semester " + getSemester() + " of 8";
     }
 
     @Override
-    public String getProgramDetail() {
-        return getMajorTrack();
-    }
+    public String getProgramDetail()          { return majorTrack; }
 
     @Override
-    public void setProgramDetail(String programDetail) {
-        setMajorTrack(programDetail);
-    }
-
-    @Override
-    public String displayStudentInformation() {
-        return super.displayStudentInformation()
-                + System.lineSeparator()
-                + "Major Track  : " + majorTrack;
-    }
+    public void   setProgramDetail(String v)  { this.majorTrack = v; }
 }

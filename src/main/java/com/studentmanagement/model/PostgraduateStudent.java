@@ -1,65 +1,37 @@
 package com.studentmanagement.model;
 
 /**
- * Represents a postgraduate student (e.g., M.Sc. / Master's candidate).
+ * Represents a Master's (postgraduate) student.
  *
- * <p>Demonstrates <b>Inheritance</b> (extends {@link Student} and invokes {@code super(...)})
- * and <b>Polymorphism</b> (overrides {@link #getStudentType()}, {@link #getAcademicDetails()},
- * and {@link #displayStudentInformation()}).
+ * OOP Concepts demonstrated here:
+ *   Inheritance  - uses "extends Student" and calls super(...) constructor.
+ *   Polymorphism - overrides getStudentType() and getAcademicDetails().
  */
 public class PostgraduateStudent extends Student {
 
-    public static final String TYPE_NAME = "Postgraduate";
+    private String researchTopic; // e.g. "Machine Learning", "Federated Systems"
 
-    private String researchTopic;
-
-    /**
-     * Constructs a PostgraduateStudent with all core and postgraduate-specific details.
-     */
     public PostgraduateStudent(String studentId, String fullName, String email,
                                String phone, String department, int semester,
                                String researchTopic) {
-        super(studentId, fullName, email, phone, department, semester);
-        setResearchTopic(researchTopic);
+        super(studentId, fullName, email, phone, department, semester); // parent constructor
+        this.researchTopic = (researchTopic == null || researchTopic.isBlank()) ? "Thesis Track" : researchTopic;
     }
 
-    public String getResearchTopic() {
-        return researchTopic;
-    }
-
-    public void setResearchTopic(String researchTopic) {
-        if (researchTopic == null || researchTopic.trim().isEmpty()) {
-            this.researchTopic = "Thesis / Coursework Track";
-        } else {
-            this.researchTopic = researchTopic.trim();
-        }
-    }
-
+    // ── Polymorphism: different answers for different student types ────────────
     @Override
     public String getStudentType() {
-        return TYPE_NAME;
+        return "Postgraduate";
     }
 
     @Override
     public String getAcademicDetails() {
-        return "M.Sc. / Master's Program | Research Area: " + researchTopic
-                + " | Semester " + getSemester();
+        return "MSc Program  |  Research: " + researchTopic + "  |  Semester " + getSemester();
     }
 
     @Override
-    public String getProgramDetail() {
-        return getResearchTopic();
-    }
+    public String getProgramDetail()          { return researchTopic; }
 
     @Override
-    public void setProgramDetail(String programDetail) {
-        setResearchTopic(programDetail);
-    }
-
-    @Override
-    public String displayStudentInformation() {
-        return super.displayStudentInformation()
-                + System.lineSeparator()
-                + "Research Area: " + researchTopic;
-    }
+    public void   setProgramDetail(String v)  { this.researchTopic = v; }
 }

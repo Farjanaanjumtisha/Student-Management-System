@@ -1,223 +1,215 @@
 package com.studentmanagement.ui;
 
-import com.studentmanagement.database.DatabaseInitializer;
+import com.studentmanagement.database.DataStore;
 import com.studentmanagement.model.Student;
-import com.studentmanagement.model.UserAccount;
-import com.studentmanagement.service.AuthService;
 import com.studentmanagement.service.ResultService;
 import com.studentmanagement.service.StudentService;
-import com.studentmanagement.util.UIHelper;
 
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JPasswordField;
-import javax.swing.JTextField;
-import javax.swing.border.EmptyBorder;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.GridLayout;
+import javax.swing.*;
+import java.awt.*;
 
 /**
- * Application login screen supporting role-based authentication for Administrators and Students.
+ * Login screen — simple two-panel design.
+ * Checks credentials against DataStore and opens the correct dashboard.
  */
 public class LoginFrame extends JFrame {
 
-    private final AuthService authService;
+    private final DataStore      dataStore;
     private final StudentService studentService;
-    private final ResultService resultService;
+    private final ResultService  resultService;
 
-    private JTextField usernameField;
+    private JTextField     usernameField;
     private JPasswordField passwordField;
-    private JCheckBox showPasswordCheck;
-    private JLabel errorLabel;
+    private JLabel         errorLabel;
 
-    public LoginFrame(AuthService authService, StudentService studentService, ResultService resultService) {
-        this.authService = authService;
+    // Colors used in this frame
+    private static final Color NAVY   = new Color(25, 55, 109);
+    private static final Color BLUE   = new Color(37, 99, 235);
+    private static final Color BG     = new Color(245, 247, 250);
+    private static final Color MUTED  = new Color(100, 116, 139);
+    private static final Color RED    = new Color(220, 38, 38);
+
+    public LoginFrame(DataStore dataStore, StudentService studentService, ResultService resultService) {
+        this.dataStore      = dataStore;
         this.studentService = studentService;
-        this.resultService = resultService;
+        this.resultService  = resultService;
         buildUI();
     }
 
     private void buildUI() {
-        setTitle("Student Management System - Sign In");
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(820, 500);
-        setMinimumSize(new Dimension(760, 460));
+        setTitle("Student Management System - Login");
+        setSize(780, 460);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setResizable(false);
+        setLayout(new GridLayout(1, 2)); // two equal columns
 
-        JPanel root = new JPanel(new GridLayout(1, 2));
-        setContentPane(root);
+        // ── Left panel: brand info ───────────────────────────────────────────
+        JPanel left = new JPanel();
+        left.setBackground(NAVY);
+        left.setLayout(new BoxLayout(left, BoxLayout.Y_AXIS));
+        left.setBorder(BorderFactory.createEmptyBorder(50, 36, 50, 36));
 
-        // Left Brand Panel
-        JPanel brandPanel = new JPanel();
-        brandPanel.setBackground(UIHelper.NAVY_DARK);
-        brandPanel.setLayout(new BoxLayout(brandPanel, BoxLayout.Y_AXIS));
-        brandPanel.setBorder(new EmptyBorder(48, 36, 48, 36));
-
-        JLabel logoLabel = new JLabel(UIHelper.createIcon(UIHelper.IconType.LOGO, 54, new Color(96, 165, 250)));
-        logoLabel.setAlignmentX(LEFT_ALIGNMENT);
-
-        JLabel appTitle = new JLabel("<html>Student<br>Management<br>System</html>");
-        appTitle.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 28));
+        JLabel appTitle = new JLabel("<html><b>Student</b><br>Management<br>System</html>");
+        appTitle.setFont(new Font("Segoe UI", Font.BOLD, 26));
         appTitle.setForeground(Color.WHITE);
         appTitle.setAlignmentX(LEFT_ALIGNMENT);
 
-        JLabel subtitle = new JLabel("<html>CSE Object-Oriented Programming<br>Java Swing Desktop Application</html>");
-        subtitle.setFont(UIHelper.FONT_SUBTITLE);
+        JLabel subtitle = new JLabel("<html><br>CSE OOP Laboratory<br>Java Swing Project</html>");
+        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         subtitle.setForeground(new Color(148, 163, 184));
         subtitle.setAlignmentX(LEFT_ALIGNMENT);
 
-        JPanel demoBox = new JPanel();
-        demoBox.setBackground(UIHelper.NAVY_SURFACE);
-        demoBox.setLayout(new BoxLayout(demoBox, BoxLayout.Y_AXIS));
-        demoBox.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(51, 65, 85), 1),
-                new EmptyBorder(12, 14, 12, 14)
-        ));
-        demoBox.setAlignmentX(LEFT_ALIGNMENT);
-        demoBox.setMaximumSize(new Dimension(340, 120));
+        // Demo credentials box
+        JPanel hints = new JPanel();
+        hints.setBackground(new Color(30, 55, 100));
+        hints.setLayout(new BoxLayout(hints, BoxLayout.Y_AXIS));
+        hints.setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
+        hints.setMaximumSize(new Dimension(300, 90));
+        hints.setAlignmentX(LEFT_ALIGNMENT);
+        JLabel hintTitle = new JLabel("Demo Accounts:");
+        hintTitle.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        hintTitle.setForeground(new Color(147, 197, 253));
+        JLabel adminHint = new JLabel("Admin   : admin / admin123");
+        JLabel stuHint   = new JLabel("Student : CSE-2023-001 / student123");
+        for (JLabel lbl : new JLabel[]{ adminHint, stuHint }) {
+            lbl.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+            lbl.setForeground(new Color(226, 232, 240));
+        }
+        hints.add(hintTitle);
+        hints.add(Box.createVerticalStrut(6));
+        hints.add(adminHint);
+        hints.add(stuHint);
 
-        JLabel demoHeader = new JLabel("Demo Accounts");
-        demoHeader.setFont(UIHelper.FONT_BODY_BOLD);
-        demoHeader.setForeground(new Color(147, 197, 253));
+        left.add(appTitle);
+        left.add(subtitle);
+        left.add(Box.createVerticalGlue());
+        left.add(hints);
 
-        JLabel adminHint = new JLabel("Admin   :  admin  /  admin123");
-        adminHint.setFont(UIHelper.FONT_SMALL);
-        adminHint.setForeground(new Color(226, 232, 240));
+        // ── Right panel: login form ───────────────────────────────────────────
+        JPanel right = new JPanel();
+        right.setBackground(Color.WHITE);
+        right.setLayout(new BoxLayout(right, BoxLayout.Y_AXIS));
+        right.setBorder(BorderFactory.createEmptyBorder(50, 40, 50, 40));
 
-        JLabel studentHint = new JLabel("Student :  CSE-2023-001  /  " + DatabaseInitializer.DEFAULT_STUDENT_PASSWORD);
-        studentHint.setFont(UIHelper.FONT_SMALL);
-        studentHint.setForeground(new Color(226, 232, 240));
+        JLabel welcome = new JLabel("Welcome Back");
+        welcome.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        welcome.setForeground(NAVY);
+        welcome.setAlignmentX(LEFT_ALIGNMENT);
 
-        demoBox.add(demoHeader);
-        demoBox.add(Box.createVerticalStrut(6));
-        demoBox.add(adminHint);
-        demoBox.add(Box.createVerticalStrut(4));
-        demoBox.add(studentHint);
+        JLabel sub = new JLabel("Sign in with your username or Student ID");
+        sub.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        sub.setForeground(MUTED);
+        sub.setAlignmentX(LEFT_ALIGNMENT);
 
-        brandPanel.add(logoLabel);
-        brandPanel.add(Box.createVerticalStrut(18));
-        brandPanel.add(appTitle);
-        brandPanel.add(Box.createVerticalStrut(12));
-        brandPanel.add(subtitle);
-        brandPanel.add(Box.createVerticalGlue());
-        brandPanel.add(demoBox);
+        usernameField = new JTextField();
+        styleField(usernameField);
 
-        // Right Login Form Panel
-        JPanel formContainer = new JPanel(new BorderLayout());
-        formContainer.setBackground(Color.WHITE);
-        formContainer.setBorder(new EmptyBorder(48, 40, 48, 40));
+        passwordField = new JPasswordField();
+        styleField(passwordField);
+        char defaultEcho = passwordField.getEchoChar();
 
-        JPanel formBody = new JPanel();
-        formBody.setOpaque(false);
-        formBody.setLayout(new BoxLayout(formBody, BoxLayout.Y_AXIS));
-
-        JLabel signInTitle = new JLabel("Welcome Back");
-        signInTitle.setFont(UIHelper.FONT_PAGE_TITLE);
-        signInTitle.setForeground(UIHelper.TEXT_DARK);
-        signInTitle.setAlignmentX(LEFT_ALIGNMENT);
-
-        JLabel signInSub = new JLabel("Sign in with your Admin username or Student ID");
-        signInSub.setFont(UIHelper.FONT_SUBTITLE);
-        signInSub.setForeground(UIHelper.TEXT_MUTED);
-        signInSub.setAlignmentX(LEFT_ALIGNMENT);
-
-        JLabel userLabel = UIHelper.createFormLabel("Username / Student ID");
-        userLabel.setAlignmentX(LEFT_ALIGNMENT);
-        usernameField = UIHelper.createTextField();
-        usernameField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
-        usernameField.setAlignmentX(LEFT_ALIGNMENT);
-
-        JLabel passLabel = UIHelper.createFormLabel("Password");
-        passLabel.setAlignmentX(LEFT_ALIGNMENT);
-        passwordField = UIHelper.createPasswordField();
-        passwordField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
-        passwordField.setAlignmentX(LEFT_ALIGNMENT);
-        char defaultEchoChar = passwordField.getEchoChar();
-
-        showPasswordCheck = new JCheckBox("Show password");
-        showPasswordCheck.setFont(UIHelper.FONT_SMALL);
-        showPasswordCheck.setForeground(UIHelper.TEXT_MUTED);
-        showPasswordCheck.setBackground(Color.WHITE);
-        showPasswordCheck.setFocusPainted(false);
-        showPasswordCheck.setAlignmentX(LEFT_ALIGNMENT);
-        showPasswordCheck.addActionListener(e -> {
-            passwordField.setEchoChar(showPasswordCheck.isSelected() ? (char) 0 : defaultEchoChar);
-        });
+        JCheckBox showPass = new JCheckBox("Show password");
+        showPass.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        showPass.setForeground(MUTED);
+        showPass.setBackground(Color.WHITE);
+        showPass.setFocusPainted(false);
+        showPass.setAlignmentX(LEFT_ALIGNMENT);
+        showPass.addActionListener(e ->
+                passwordField.setEchoChar(showPass.isSelected() ? (char) 0 : defaultEcho));
 
         errorLabel = new JLabel(" ");
-        errorLabel.setFont(UIHelper.FONT_SMALL);
-        errorLabel.setForeground(UIHelper.ERROR_RED);
+        errorLabel.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        errorLabel.setForeground(RED);
         errorLabel.setAlignmentX(LEFT_ALIGNMENT);
 
-        JButton loginButton = UIHelper.createPrimaryButton("Sign In");
-        loginButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
-        loginButton.setAlignmentX(LEFT_ALIGNMENT);
+        JButton loginBtn = new JButton("Sign In");
+        loginBtn.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        loginBtn.setBackground(BLUE);
+        loginBtn.setForeground(Color.WHITE);
+        loginBtn.setFocusPainted(false);
+        loginBtn.setBorderPainted(false);
+        loginBtn.setOpaque(true);
+        loginBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        loginBtn.setAlignmentX(LEFT_ALIGNMENT);
+        loginBtn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
 
-        loginButton.addActionListener(e -> handleLogin());
-        usernameField.addActionListener(e -> passwordField.requestFocusInWindow());
+        // Allow Enter key to trigger login
+        usernameField.addActionListener(e -> passwordField.requestFocus());
         passwordField.addActionListener(e -> handleLogin());
+        loginBtn.addActionListener(e -> handleLogin());
 
-        formBody.add(signInTitle);
-        formBody.add(Box.createVerticalStrut(4));
-        formBody.add(signInSub);
-        formBody.add(Box.createVerticalStrut(26));
-        formBody.add(userLabel);
-        formBody.add(Box.createVerticalStrut(6));
-        formBody.add(usernameField);
-        formBody.add(Box.createVerticalStrut(16));
-        formBody.add(passLabel);
-        formBody.add(Box.createVerticalStrut(6));
-        formBody.add(passwordField);
-        formBody.add(Box.createVerticalStrut(8));
-        formBody.add(showPasswordCheck);
-        formBody.add(Box.createVerticalStrut(10));
-        formBody.add(errorLabel);
-        formBody.add(Box.createVerticalStrut(12));
-        formBody.add(loginButton);
+        right.add(welcome);
+        right.add(Box.createVerticalStrut(4));
+        right.add(sub);
+        right.add(Box.createVerticalStrut(24));
+        right.add(makeLabel("Username / Student ID"));
+        right.add(Box.createVerticalStrut(5));
+        right.add(usernameField);
+        right.add(Box.createVerticalStrut(14));
+        right.add(makeLabel("Password"));
+        right.add(Box.createVerticalStrut(5));
+        right.add(passwordField);
+        right.add(Box.createVerticalStrut(6));
+        right.add(showPass);
+        right.add(Box.createVerticalStrut(6));
+        right.add(errorLabel);
+        right.add(Box.createVerticalStrut(10));
+        right.add(loginBtn);
 
-        formContainer.add(formBody, BorderLayout.CENTER);
-
-        root.add(brandPanel);
-        root.add(formContainer);
+        add(left);
+        add(right);
     }
 
     private void handleLogin() {
-        String username = usernameField.getText();
+        String username = usernameField.getText().trim();
         String password = new String(passwordField.getPassword());
 
-        try {
-            UserAccount account = authService.authenticate(username, password);
-            errorLabel.setText(" ");
-
-            if (account.isAdmin()) {
-                AdminDashboard adminDashboard = new AdminDashboard(
-                        account, authService, studentService, resultService);
-                adminDashboard.setVisible(true);
-                dispose();
-            } else {
-                Student student = studentService.getStudentById(account.getLinkedStudentId());
-                if (student == null) {
-                    errorLabel.setText("Student profile linked to this account was not found.");
-                    return;
-                }
-                StudentDashboard studentDashboard = new StudentDashboard(
-                        student, authService, studentService, resultService);
-                studentDashboard.setVisible(true);
-                dispose();
-            }
-        } catch (IllegalArgumentException ex) {
-            errorLabel.setText(ex.getMessage());
-        } catch (Exception ex) {
-            UIHelper.showError(this, "Login failed due to a system error: " + ex.getMessage());
+        if (username.isEmpty() || password.isEmpty()) {
+            errorLabel.setText("Please enter username and password.");
+            return;
         }
+
+        String[] result = dataStore.authenticate(username, password);
+        if (result == null) {
+            errorLabel.setText("Incorrect username or password.");
+            return;
+        }
+
+        String role      = result[0]; // "ADMIN" or "STUDENT"
+        String studentId = result[1];
+
+        if ("ADMIN".equals(role)) {
+            new AdminDashboard(dataStore, studentService, resultService).setVisible(true);
+        } else {
+            Student student = studentService.findById(studentId);
+            if (student == null) {
+                errorLabel.setText("Student profile not found. Contact admin.");
+                return;
+            }
+            new StudentDashboard(student, dataStore, studentService, resultService).setVisible(true);
+        }
+
+        dispose(); // close login window
+    }
+
+    // ── Small helper methods ──────────────────────────────────────────────────
+
+    private JLabel makeLabel(String text) {
+        JLabel lbl = new JLabel(text);
+        lbl.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lbl.setForeground(new Color(30, 41, 59));
+        lbl.setAlignmentX(LEFT_ALIGNMENT);
+        return lbl;
+    }
+
+    private void styleField(JTextField field) {
+        field.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        field.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(203, 213, 225), 1),
+                BorderFactory.createEmptyBorder(7, 10, 7, 10)
+        ));
+        field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        field.setAlignmentX(LEFT_ALIGNMENT);
     }
 }

@@ -5,13 +5,9 @@
       "type": "java",
       "name": "Run Student Management System",
       "request": "launch",
-      "mainClass": "com.studentmanagement.Main"
-    },
-    {
-      "type": "java",
-      "name": "Run Automated Tests",
-      "request": "launch",
-      "mainClass": "com.studentmanagement.StudentManagementTest"
+      "mainClass": "com.studentmanagement.Main",
+      "classPaths": ["${workspaceFolder}/bin"],
+      "cwd": "${workspaceFolder}"
     }
   ]
 }

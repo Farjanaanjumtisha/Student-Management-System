@@ -1,6 +1,6 @@
 # Student Management System
 
-A Java Swing desktop application built for the CSE Object-Oriented Programming Laboratory course.
+A java Swing desktop application built for the CSE Object-Oriented Programming Laboratory course 
 
 ---
 
